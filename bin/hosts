@@ -1,0 +1,66 @@
+#!/bin/bash
+
+# Prints one menu row per host in ~/.ssh/config (and the files it Includes):
+# "<alias>\t<alias>\t\t<hostname user>". The fourth field is search-only, so
+# typing a host's user or a word of its address ("example", "deploy") finds it. Wildcard patterns (Host *,
+# Host *.lan) and negations are left out: there is nothing to connect to.
+# SSH_HOSTS_CONFIG points at another config, for testing.
+
+config=${SSH_HOSTS_CONFIG:-$HOME/.ssh/config}
+[[ -r $config ]] || exit 0
+
+# Host patterns are words, never filenames: globbing stays off except for
+# Include, where a pattern really is a path.
+set -f
+
+declare -A seen
+declare -A details
+order=()
+
+read_config() {
+  local file=$1 depth=$2 line key value pattern current=()
+  ((depth > 4)) && return
+  [[ -r $file ]] || return
+  while IFS= read -r line || [[ -n $line ]]; do
+    line=${line%%#*}
+    [[ $line =~ ^[[:space:]]*([A-Za-z]+)[[:space:]=]+(.*[^[:space:]])[[:space:]]*$ ]] || continue
+    key=${BASH_REMATCH[1],,}
+    value=${BASH_REMATCH[2]}
+    case $key in
+      include)
+        local path
+        for pattern in $value; do
+          [[ $pattern == /* || $pattern == ~* ]] || pattern="$HOME/.ssh/$pattern"
+          pattern=${pattern/#\~/$HOME}
+          set +f
+          for path in $pattern; do read_config "$path" $((depth + 1)); done
+          set -f
+        done
+        ;;
+      host)
+        current=()
+        for pattern in $value; do
+          pattern=${pattern//\"/}
+          [[ $pattern == *[\*\?!]* ]] && continue
+          current+=("$pattern")
+          if [[ -z ${seen[$pattern]} ]]; then
+            seen[$pattern]=1
+            order+=("$pattern")
+          fi
+        done
+        ;;
+      match)
+        current=()
+        ;;
+      hostname | user)
+        for pattern in "${current[@]}"; do details[$pattern]+="$value "; done
+        ;;
+    esac
+  done <"$file"
+}
+
+read_config "$config" 0
+
+for host in "${order[@]}"; do
+  printf '%s\t%s\t\t%s\n' "$host" "$host" "${details[$host]% }"
+done

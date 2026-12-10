@@ -1,0 +1,16 @@
+{
+  // Super + Space > SSH, or `omarchy menu summon ssh`. The hosts are read
+  // each time the submenu opens, so a host added to ~/.ssh/config shows up
+  // without a restart.
+  "ssh": {
+    "icon": "󰆍",
+    "label": "SSH",
+    "description": "Hosts from ~/.ssh/config",
+    "provider": {
+      "command": "\"$OMARCHY_PLUGIN_DIR/bin/hosts\"",
+      "action": "\"$OMARCHY_PLUGIN_DIR/bin/connect\"",
+      "icon": "󰒋",
+      "volatile": true
+    }
+  }
+}

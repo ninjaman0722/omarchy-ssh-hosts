@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "ninjaman0722.ssh-hosts",
+  "name": "SSH hosts",
+  "version": "1.0.0",
+  "author": "ninjaman0722",
+  "license": "MIT",
+  "description": "Your ~/.ssh/config hosts in the Omarchy menu, each opening a connected terminal",
+  "kinds": [
+    "menu-entries"
+  ],
+  "entryPoints": {
+    "menuEntries": "menu.jsonc"
+  }
+}

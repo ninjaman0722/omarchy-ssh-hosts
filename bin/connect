@@ -1,0 +1,6 @@
+#!/bin/bash
+
+# Opens a terminal connected to the host picked in the menu.
+host=$1
+[[ -n $host && $host != -* ]] || exit 1
+exec omarchy-launch-terminal ssh -- "$host"
